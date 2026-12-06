@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Product Photo{% endblock %}
+{% block body_class %}plain-page{% endblock %}
+
+{% block content %}
+  <header class="topbar">
+    <a class="topbar-back" href="{{ url_for ('stock.list_items') }}" aria-label="Back to inventory">
+      <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+    </a >
+    <div>
+      <h1 class="topbar-title">Product Photo</h1>
+      <p class="topbar-sub">{{ item.name }}</p >
+    </div>
+  </header>
+
+  {% include "_flash.html" %}
+
+  <form method="POST" enctype="multipart/form-data">
+    <label class="photo-pick large" for="photo">
+      <img id="photo-preview" alt="Photo of {{ item.name }}" {% if item.image_url %}src="{{ item.image_url }}"{% else %}hidden{% endif %}>
+      <span class="photo-hint" id="photo-hint" {% if item.image_url %}hidden{% endif %}>
+        <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        Add photo
+      </span>
+    </label>
+    <input id="photo" type="file" name="photo" accept="image/*" hidden>
+    <p class="photo-note" id="photo-error" hidden></p >
+    <p class="photo-caption">{% if item.image_url %}Tap the picture to choose a new one.{% else %}Tap the box to take or choose a photo.{% endif %}</p >
+
+    <button type="submit" class="btn btn-blue" id="save-btn" disabled>Save Photo</button>
+  </form>
+
+    <div class="find-photo">
+    <button type="button" class="btn btn-ghost" id="find-btn">Find a picture</button>
+    <p class="photo-caption" id="find-status" hidden></p>
+    <div class="find-grid" id="find-grid"></div>
+    <form method="POST" action="{{ url_for('stock.item_photo_pick', item_id=item.id) }}" id="pick-form">
+      <input type="hidden" name="url" id="pick-url">
+    </form>
+  </div>
+
+  {% if item.image_url %}
+  <form method="POST" action="{{ url_for('stock.remove_item_photo', item_id=item.id) }}">
+    <button type="submit" class="btn btn-ghost">Remove photo</button>
+  </form>
+  {% endif %}
+
+  <script>
+    const photoInput = document.getElementById("photo");
+    const preview = document.getElementById("photo-preview");
+    const hint = document.getElementById("photo-hint");
+    const photoError = document.getElementById("photo-error");
+    const saveBtn = document.getElementById("save-btn");
+    const MAX_PHOTO_BYTES = 12 * 1024 * 1024;
+
+    photoInput.addEventListener("change", () => {
+      const file = photoInput.files[0];
+      photoError.hidden = true;
+      saveBtn.disabled = true;
+      if (!file) return;
+
+      if (file.size > MAX_PHOTO_BYTES) {
+        photoInput.value = "";                  // forget the file: the server would refuse it anyway
+        photoError.textContent = "That photo is too big. Please choose one under 12 MB.";
+        photoError.hidden = false;
+        return;
+      }
+
+      preview.src = URL.createObjectURL(file);  // preview straight from the phone's memory: nothing is sent yet
+      preview.hidden = false;
+      hint.hidden = true;
+      saveBtn.disabled = false;                 // only a chosen photo can be saved
+    });
+  </script>
+
+    <script>
+    const findBtn = document.getElementById("find-btn");
+    const findStatus = document.getElementById("find-status");
+    const findGrid = document.getElementById("find-grid");
+    const pickForm = document.getElementById("pick-form");
+    const pickUrl = document.getElementById("pick-url");
+
+    function say(text) { findStatus.textContent = text; findStatus.hidden = !text; }
+
+    findBtn.addEventListener("click", async () => {
+      findGrid.replaceChildren();                      // clear the last search
+      if (!navigator.onLine) { say("You're offline. Picture search needs internet."); return; }
+
+      say("Searching…");
+      findBtn.disabled = true;                         // no double taps: the search is limited to 10 a minute
+      try {
+        const response = await fetch("{{ url_for('stock.item_photo_search', item_id=item.id) }}",
+                                     { credentials: "same-origin" });
+        const data = await response.json();
+        if (!response.ok) { say(data.error || "The search failed."); return; }
+        if (data.results.length === 0) { say("No pictures found for this name. Take a photo instead."); return; }
+
+        say("Tap the right one:");
+        for (const r of data.results) {
+          const tile = document.createElement("button");
+          tile.type = "button";
+          tile.className = "find-tile";
+          const img = document.createElement("img");
+          img.src = r.thumb;
+          img.alt = r.label;
+          const caption = document.createElement("span");
+          caption.textContent = r.label;
+          tile.append(img, caption);
+          tile.addEventListener("click", () => {
+            pickUrl.value = r.image;
+            say("Saving…");
+            pickForm.submit();
+          });
+          findGrid.append(tile);
+        }
+      } catch (error) {
+        say("Couldn't search. Check your connection and try again.");
+      } finally {
+        findBtn.disabled = false;                      // runs on every exit, including the early returns
+      }
+    });
+  </script>
+{% endblock %}

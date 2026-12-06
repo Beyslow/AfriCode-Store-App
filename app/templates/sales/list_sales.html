@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Sales{% endblock %}
+{% block body_class %}has-tabbar{% endblock %}
+
+{% block content %}
+  <h1 class="page-title">Sales</h1>
+
+  {% with messages = get_flashed_messages() %}
+    {% for message in messages %}<p class="flash-msg">{{ message }}</p>{% endfor %}
+  {% endwith %}
+
+    {% for day in days %}
+    <div class="day-head">
+      <h2 class="day-title">{{ day.label }}</h2>
+      <p class="day-sum">
+        {{ day.sales|length }} {{ 'sale' if day.sales|length == 1 else 'sales' }}
+        {% for currency, amount in day.totals.items() %} · {{ '{:,.2f}'.format(amount) }} {{ currency }}{% endfor %}
+      </p>
+    </div>
+
+    <div class="sale-list">
+      {% for sale in day.sales %}
+      <article class="sale-card rise {% if sale.returns %}has-returns{% endif %}" style="--i: {{ [loop.index0, 8]|min }}">
+        <div class="sale-top">
+          <div>
+            <p class="sale-date">{{ sale.date.strftime("%H:%M") }}</p>
+            <p class="sale-by">by {{ sale.user.name }}</p>
+          </div>
+          <p class="sale-total">{{ '{:,.2f}'.format(sale.total_amount) }} <span>{{ sale.currency }}</span></p>
+        </div>
+
+        <ul class="sale-lines">
+          {% for line in sale.lines %}
+            <li>
+              <span>{{ line.item.name }} × {{ line.quantity }}</span>
+              <span>{{ '{:,.2f}'.format(line.subtotal) }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+
+        <div class="sale-foot">
+          {% if sale.returns %}
+            <span class="status-pill low">Has returns</span>
+          {% else %}
+            <span></span>
+          {% endif %}
+          <a class="mini-btn" href="{{ url_for('returns.new_return', sale_id=sale.id) }}">Return item</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="empty">No sales yet. Tap Sell to record your first one.</p>
+  {% endfor %}
+
+  {% with active = 'sales' %}{% include "_tabbar.html" %}{% endwith %}
+{% endblock %}

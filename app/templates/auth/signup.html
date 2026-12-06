@@ -1,0 +1,43 @@
+<!-- app/templates/auth/signup.html -->
+{% extends "base.html" %}
+{% block title %}Set Up Your Business{% endblock %}
+{% block body_class %}sheet-page{% endblock %}
+
+{% block content %}
+  <div class="sheet-header">
+    <a class="back-btn" href="{{ url_for('auth.welcome') }}">‹ Back</a>
+    <div class="sphere sphere-dark"></div>
+    <div class="sphere sphere-light"></div>
+  </div>
+
+  <div class="sheet">
+    <h1>Get Started</h1>
+
+    {% with messages = get_flashed_messages() %}
+      {% for message in messages %}<p class="flash-msg">{{ message }}</p>{% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+      <div class="field">
+        <label for="business_name">Business name</label>
+        <input id="business_name" type="text" name="business_name" required>
+      </div>
+      <div class="field">
+        <label for="owner_name">Your name</label>
+        <input id="owner_name" type="text" name="owner_name" required>
+      </div>
+      <div class="field">
+        <label for="pin">Create a 4-digit PIN</label>
+        <input id="pin" type="password" name="pin" maxlength="4" pattern="\d{4}" inputmode="numeric" required>
+      </div>
+      <div class="field">
+        <label for="confirm_pin">Confirm PIN</label>
+        <input id="confirm_pin" type="password" name="confirm_pin" maxlength="4" pattern="\d{4}" inputmode="numeric" required>
+      </div>
+
+      <button type="submit" class="btn btn-blue">Create Business</button>
+    </form>
+
+    <p class="sheet-foot">Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+  </div>
+{% endblock %}

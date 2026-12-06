@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AfriCode Store{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <div class="offline-banner" id="offline-banner" hidden>You're offline · showing saved pages</div>
+  <div id="sync-status" class="sync-status" hidden></div>
+
+  {% if session.get("user_id") %}
+  <script>window.APP = { user: "{{ session['user_id'] }}", business: "{{ session.get('business_id') }}" };</script>
+  <script src="{{ url_for('static', filename='js/outbox.js') }}"></script>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+
+  <script>
+    (() => {                                   // wrapped so these names never clash with a page's own script
+      // 1. The offline worker, on every page
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js");
+      }
+
+      // 2. Signed in: save the main pages once per person so they open offline
+      {% if session.get("user_id") %}
+      const me = "{{ session['user_id'] }}";
+      if ("serviceWorker" in navigator && navigator.onLine && sessionStorage.getItem("warmed") !== me) {
+        navigator.serviceWorker.ready.then(() => {
+          if (!navigator.serviceWorker.controller) return;   // very first visit: the worker isn't in charge yet, the next page load will do it
+          ["/dashboard", "/stock", "/sales/new", "/sales"].forEach((path) => fetch(path).catch(() => {}));
+          sessionStorage.setItem("warmed", me);
+        });
+      }
+      {% else %}
+      sessionStorage.removeItem("warmed");
+      {% endif %}
+
+      // 3. The "you're offline" strip
+      const banner = document.getElementById("offline-banner");
+      const showStatus = () => { banner.hidden = navigator.onLine; };
+      window.addEventListener("online", showStatus);
+      window.addEventListener("offline", showStatus);
+      showStatus();
+
+      // 4. Success messages fade away by themselves; errors stay until you leave the page
+      document.querySelectorAll(".flash-msg.ok").forEach((message) => {
+        setTimeout(() => message.classList.add("fade"), 3500);
+      });
+
+      // 5. Send any sales that were saved while offline
+      {% if session.get("user_id") %}
+      if (window.Outbox) {
+        const sendWaitingSales = () => Outbox.sync();
+        window.addEventListener("online", sendWaitingSales);   // the moment the connection returns
+        setInterval(sendWaitingSales, 30000);                  // and every 30 seconds, because "online" isn't always reliable
+        sendWaitingSales();                                    // and whenever any page opens
+      }
+      {% endif %}
+    })();
+  </script>
+
+  <script src="{{ url_for('static', filename='js/sync-status.js') }}"></script>
+</body>
+</html>

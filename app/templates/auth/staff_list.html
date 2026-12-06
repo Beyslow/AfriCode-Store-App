@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Staff{% endblock %}
+{% block body_class %}plain-page{% endblock %}
+
+{% block content %}
+  <header class="topbar">
+    <a class="topbar-back" href="{{ url_for('dashboard.home') }}" aria-label="Back to dashboard">
+      <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+    </a>
+    <div>
+      <h1 class="topbar-title">Staff</h1>
+      <p class="topbar-sub">{{ staff|length }} {{ 'person' if staff|length == 1 else 'people' }} can sign in</p>
+    </div>
+  </header>
+
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <p class="flash-msg {{ 'ok' if category == 'ok' }}">{{ message }}</p>
+  {% endfor %}
+
+  <a class="btn btn-blue add-btn" href="{{ url_for('auth.new_staff') }}">+ Add Staff</a>
+
+  <div class="inv-list">
+    {% for person in staff %}
+    <div class="inv-row">
+      <div class="inv-thumb round swatch-{{ person.id % 5 }}">{{ person.name[0]|upper }}</div>
+      <div class="inv-info">
+        <p class="inv-name">{{ person.name }}{% if person.id == me %} (you){% endif %}</p>
+        <p class="inv-qty">{{ person.role|capitalize }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+{% endblock %}

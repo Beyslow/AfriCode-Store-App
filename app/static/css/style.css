@@ -1,0 +1,1474 @@
+/* =====================================================
+   AfriCode Store — style.css
+
+   1.  Tokens               8.  Inventory page
+   2.  Base                 9.  Sales page
+   3.  Shared pieces        10. New Sale
+   4.  Form fields          11. Dashboard
+   5.  Search and chips     12. Sign-in screens (PIN, welcome, sheet, staff)
+   6.  Product rows         13. Page transitions
+   7.  Form pages           14. Reduced motion
+   ===================================================== */
+
+/* ---------- 1. Design tokens: change a color here, it changes everywhere ---------- */
+:root {
+  --ink: #1a1a2e;
+  --gold: #e8a317;
+  --teal: #1f9d8f;
+  --blue: #3b5bdb;
+  --red: #d9534f;
+  --orange: #d98e00;
+  --bg: #f6f5f1;
+  --card: #ffffff;
+  --muted: #777;
+
+  /* Soft fills and borders */
+  --soft: #f0f2fa;          /* light fill: pills, segmented control */
+  --line: #e1e5f2;          /* input borders */
+  --edge: #eceff8;          /* hairline around white cards */
+  --red-soft: #fdecea;
+  --orange-soft: #fff4e5;
+  --teal-soft: #e6f4f1;
+  --blue-soft: #eef1ff;
+  --blue-wash: #f5f7ff;     /* the faintest blue: selected rows */
+}
+
+/* ---------- 2. Base ---------- */
+body {
+  margin: 0 auto;           /* auto left/right margins center the page */
+  padding: 16px;
+  max-width: 480px;         /* never wider than a phone */
+  min-height: 100vh;
+  box-sizing: border-box;
+  font-family: system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+/* Pages with the bottom tab bar: reserve space so the bar never covers content */
+body.has-tabbar { padding-bottom: 100px; }
+
+/* The `hidden` attribute loses to any rule that sets display, so make it always win */
+[hidden] { display: none !important; }
+
+/* ---------- 3. Shared pieces ---------- */
+
+/* Placeholder colors for items/people with no picture */
+.swatch-0 { background: var(--gold); }
+.swatch-1 { background: var(--teal); }
+.swatch-2 { background: var(--red); }
+.swatch-3 { background: #6c5ce7; }
+.swatch-4 { background: #2d3436; }
+
+.btn {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px;
+  margin-top: 12px;
+  border: none;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn-blue { background: var(--blue); color: white; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+.pill.low { background: var(--red-soft); color: var(--red); }
+
+.flash-msg {
+  background: var(--red-soft);
+  color: var(--red);
+  padding: 8px 14px;
+  border-radius: 12px;
+}
+.flash-msg.ok { background: var(--teal-soft); color: var(--teal); }   /* success messages are green */
+
+.empty { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.page-title { margin: 8px 0 16px; font-size: 1.6rem; }
+
+/* Cards rise in one after another (set --i on each element) */
+.rise { animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(var(--i) * 70ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+/* Bottom tab bar (seamless) */
+.tabbar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;                       /* same width as the page column */
+  box-sizing: border-box;
+  padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.9);
+  border-top: 1px solid var(--edge);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  z-index: 10;
+}
+
+.tab {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 0 9px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #8a8fa3;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.25s, background 0.25s, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.tab svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;                   /* the icon takes the text color */
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tab-sell:not(.active) { color: var(--orange); }
+.tab:active { transform: scale(0.94); }
+
+/* The current page: soft blue tile, blue icon and label, blue dot */
+.tab.active {
+  color: var(--blue);
+  background: rgba(59, 91, 219, 0.12);
+}
+.tab.active::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  margin-left: -1.5px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+/* "You're offline" strip: only shows when there is no connection */
+.offline-banner {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  margin: 6px 16px 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.78rem;
+  text-align: center;
+}
+body.hero-page .offline-banner { display: none; }   /* the welcome screen fills the whole screen */
+
+/* ---------- 4. Form fields ---------- */
+.field { margin-bottom: 14px; }
+.field label {
+  display: block;
+  margin: 0 0 4px 14px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.field input,
+.field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fafbff;
+  font-size: 1rem;                        /* 16px: stops iPhones zooming in when you tap */
+}
+.field input:focus,
+.field select:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(59, 91, 219, 0.15);
+}
+
+/* ---------- 5. Search and chips (Stock, New Sale, Return Item) ---------- */
+.search-box { position: relative; margin-bottom: 12px; }
+.search-box svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;                       /* half the height: centers it vertically */
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  pointer-events: none;                   /* taps go through the icon to the input */
+}
+.search-box input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 16px 13px 42px;           /* extra left padding makes room for the icon */
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 1rem;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.search-box input:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(59, 91, 219, 0.15);
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  overflow-x: auto;                       /* more chips later? the row scrolls */
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar { display: none; }
+
+.chip {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--muted);
+  font-family: inherit;                   /* buttons ignore the page font unless told to inherit it */
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.chip.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+/* ---------- 6. Product rows (Stock list, New Sale, Restock header) ---------- */
+.inv-list { display: flex; flex-direction: column; gap: 10px; }
+
+.inv-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  box-shadow: 0 6px 20px rgba(26, 26, 46, 0.05);
+}
+
+.inv-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  overflow: hidden;                       /* clips the picture to the rounded corners */
+  flex-shrink: 0;                         /* a long name must never squash the picture */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.inv-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.inv-thumb.round { border-radius: 50%; }          /* people get round avatars, products get rounded squares */
+
+.inv-info { flex: 1; min-width: 0; }      /* min-width: 0 lets the name shrink and show "…" */
+.inv-name {
+  margin: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inv-qty { margin: 2px 0 0; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.inv-qty.in  { color: var(--teal); }
+.inv-qty.low { color: var(--orange); }
+.inv-qty.out { color: var(--red); }
+.inv-price { margin: 2px 0 0; font-size: 0.85rem; font-weight: 700; }
+
+.inv-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.status-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.status-pill.in  { background: var(--teal-soft);   color: var(--teal); }
+.status-pill.low { background: var(--orange-soft); color: var(--orange); }
+.status-pill.out { background: var(--red-soft);    color: var(--red); }
+
+.mini-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  color: var(--blue);
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* ---------- 7. Form pages (Add Product, Restock, Return Item) ---------- */
+body.plain-page { background: #fff; padding-bottom: 40px; }
+
+/* Top bar: round back button + page title */
+.topbar { display: flex; align-items: center; gap: 12px; margin: 4px 0 20px; }
+.topbar-back {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+.topbar-back svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.topbar-title { margin: 0; font-size: 1.25rem; }
+.topbar-sub { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
+
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }   /* two fields side by side */
+.req { color: var(--red); }                                            /* the * on required labels */
+
+.form-hint { margin: -4px 0 18px 14px; font-size: 0.78rem; color: var(--muted); }
+
+/* Product photo picker: a tappable square that becomes the preview */
+.photo-pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 112px;
+  height: 112px;
+  margin: 0 auto 18px;
+  border-radius: 24px;
+  background: var(--soft);
+  border: 2px dashed var(--line);
+  color: var(--blue);
+  overflow: hidden;
+  cursor: pointer;
+}
+.photo-pick img { width: 100%; height: 100%; object-fit: cover; }
+.photo-hint { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.75rem; font-weight: 600; }
+.photo-hint svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.photo-note { margin: -8px 0 14px; text-align: center; font-size: 0.8rem; color: var(--red); }
+
+.btn-ghost { background: var(--soft); color: var(--blue); border: 1px solid var(--line); }
+.photo-pick.large { width: 100%; max-width: 280px; height: auto; aspect-ratio: 1; }
+.photo-caption { margin: -6px 0 14px; text-align: center; font-size: 0.8rem; color: var(--muted); }
+.find-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 12px 0; }
+.find-tile { background: #fff; border: 1px solid var(--edge); border-radius: 12px; padding: 8px;
+             text-align: center; font-size: 12px; cursor: pointer; }
+.find-tile img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 8px; }
+
+/* On/off switch: a real checkbox, restyled */
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fafbff;
+  cursor: pointer;                        /* the whole row is tappable, because it's one <label> */
+}
+.switch-title { display: block; font-weight: 600; }
+.switch-hint  { display: block; margin-top: 2px; font-size: 0.78rem; color: var(--muted); }
+
+.switch {
+  -webkit-appearance: none;
+  appearance: none;                       /* removes the browser's checkbox look */
+  position: relative;
+  flex-shrink: 0;
+  width: 46px;
+  height: 28px;
+  margin: 0;
+  border-radius: 999px;
+  background: #cfd5ea;
+  cursor: pointer;
+  transition: background 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+.switch::after {                          /* the white knob */
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);   /* the same spring as your tab bar */
+}
+.switch:checked { background: var(--blue); }
+.switch:checked::after { transform: translateX(18px); }          /* 46 - 3 - 22 - 3 = 18px of travel */
+
+/* Item header on Restock */
+.item-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+}
+.item-head .inv-name { font-size: 1.05rem; }
+.item-head .pill { margin-top: 4px; }
+
+/* Quantity stepper: [ - ] [ 20 ] [ + ] */
+.qty-stepper { display: flex; align-items: center; gap: 8px; }
+.field .qty-stepper input { flex: 1; width: auto; text-align: center; font-weight: 700; }
+.qty-btn {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--blue);
+  font-size: 1.4rem;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qty-btn:active { transform: scale(0.92); }
+
+/* Hide the tiny browser up/down arrows: we have our own buttons */
+.qty-stepper input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+.qty-stepper input::-webkit-outer-spin-button,
+.qty-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Summary box */
+.summary {
+  margin: 4px 0 16px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: var(--soft);
+}
+.summary-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 0.9rem; }
+.summary-row.total {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+}
+.summary-row.total span:last-child { color: var(--teal); }   /* the result is green */
+
+/* Return item: tappable item cards (a hidden radio button does the real work) */
+.recap { margin: 0 0 18px; font-size: 0.85rem; color: var(--muted); }
+.field-label { margin: 0 0 8px 14px; font-size: 0.75rem; color: var(--muted); }
+
+.pick-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+.pick { position: relative; display: block; cursor: pointer; }
+.pick input { position: absolute; opacity: 0; pointer-events: none; }   /* hidden but still keyboard-reachable */
+
+.pick-body {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.pick-body > div { min-width: 0; }
+
+/* "+" means: the element right AFTER the checked radio, which is the card's body */
+.pick input:checked + .pick-body {
+  border-color: var(--blue);
+  background: var(--blue-wash);
+  box-shadow: 0 0 0 3px rgba(59, 91, 219, 0.12);
+}
+.pick input:focus-visible + .pick-body { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.pick.disabled { cursor: not-allowed; }
+.pick.disabled .pick-body { opacity: 0.5; background: var(--soft); }
+
+.pick-name  { margin: 0; font-weight: 600; }
+.pick-sub   { margin: 2px 0 0; font-size: 0.78rem; color: var(--muted); }
+.pick-price { font-weight: 700; font-size: 0.9rem; white-space: nowrap; }
+
+/* ---------- 8. Inventory page (stat tiles) ---------- */
+.inv-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;         /* two tiles per row */
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+/* One tile rule, four colors: each tone class only sets two variables */
+.tone-blue   { --tone: var(--blue);   --tone-bg: var(--blue-soft); }
+.tone-orange { --tone: var(--orange); --tone-bg: var(--orange-soft); }
+.tone-red    { --tone: var(--red);    --tone-bg: var(--red-soft); }
+.tone-green  { --tone: var(--teal);   --tone-bg: var(--teal-soft); }
+
+.inv-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--tone-bg);
+}
+.inv-tile > div { min-width: 0; }         /* lets long money amounts wrap instead of overflowing */
+
+.inv-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: #fff;
+  color: var(--tone);
+}
+.inv-icon svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.inv-label { margin: 0; font-size: 0.72rem; font-weight: 600; color: var(--tone); }
+.inv-num   { margin: 2px 0 0; font-size: 1.3rem; font-weight: 700; }
+.inv-money { font-size: 0.95rem; line-height: 1.25; }   /* the value tile can hold two currencies */
+
+.add-btn { margin: 0 0 16px; box-shadow: 0 10px 24px rgba(59, 91, 219, 0.3); }
+
+/* ---------- 9. Sales page ---------- */
+.sale-list { display: flex; flex-direction: column; gap: 12px; }
+
+.day-head { margin: 22px 0 10px; }
+.sale-list + .day-head { margin-top: 26px; }          /* a little more air between one day and the next */
+.day-title { margin: 0; font-size: 1.05rem; }
+.day-sum { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
+
+.sale-card {
+  padding: 14px 16px;
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-left: 4px solid var(--teal);                 /* a colored edge makes each card its own object */
+  border-radius: 18px;
+  box-shadow: 0 8px 24px rgba(26, 26, 46, 0.09);      /* stronger than before, so it lifts off the page */
+}
+.sale-card.has-returns { border-left-color: var(--orange); }   /* returns are visible while scrolling */
+
+.sale-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.sale-date { margin: 0; font-weight: 700; font-size: 1rem; }
+.sale-by   { margin: 2px 0 0; font-size: 0.78rem; color: var(--muted); }
+
+.sale-total { margin: 0; font-size: 1.2rem; font-weight: 700; color: var(--teal); white-space: nowrap; }
+.sale-total span { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+
+/* Dashed rules above and below the items make the card read like a receipt */
+.sale-lines {
+  list-style: none;
+  margin: 12px 0;
+  padding: 10px 0;
+  border-top: 1px dashed var(--line);
+  border-bottom: 1px dashed var(--line);
+}
+.sale-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 0.85rem; }
+.sale-lines li span:last-child { flex-shrink: 0; color: var(--muted); }
+
+.sale-foot { display: flex; justify-content: space-between; align-items: center; }
+
+/* ---------- 10. New Sale (quick sell) ---------- */
+body.cart-page { background: #fff; padding-bottom: 110px; }   /* room so the cart bar never covers the last row */
+
+.pos-row { transition: border-color 0.2s, background 0.2s; }
+.pos-row.in-cart { border-color: var(--blue); background: var(--blue-wash); }   /* rows in the cart light up */
+.pos-row.is-out .inv-thumb { opacity: 0.45; }
+.pos-row .status-pill { display: inline-block; margin-top: 4px; }
+
+/* [ - 0 + ] */
+.pos-stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.pos-btn {
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--blue);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.pos-btn:active { transform: scale(0.9); }
+.pos-btn:disabled { background: transparent; color: #b9c1dd; cursor: default; }
+.pos-qty { min-width: 22px; text-align: center; font-weight: 700; }
+
+/* Sticky cart bar at the bottom: tap Complete Sale to finish in one step */
+.cart-bar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  box-sizing: border-box;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  border-top: 1px solid var(--edge);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  z-index: 10;
+}
+
+.cart-icon {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+.cart-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cart-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--blue);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.cart-text { flex: 1; min-width: 0; }
+.cart-line  { margin: 0; font-size: 0.9rem; font-weight: 600; }
+.cart-total { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
+
+.cart-bar button {
+  padding: 13px 20px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(160deg, #5b78e8, #3b5bdb);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(59, 91, 219, 0.3);
+}
+.cart-bar button:disabled { opacity: 0.4; box-shadow: none; cursor: not-allowed; }
+
+/* Toast message */
+#toast {
+  position: fixed;
+  bottom: 92px;                           /* sits just above the cart bar */
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--red);
+  color: white;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  max-width: 90%;
+  opacity: 0;                             /* hidden by default */
+  pointer-events: none;                   /* invisible, so it must not block taps */
+  transition: opacity 0.25s;
+}
+#toast.show { opacity: 1; }
+#toast.ok { background: var(--teal); }          /* good news (like "Saved on this phone") is green */
+
+/* ---------- 11. Dashboard ---------- */
+body.dash-page { padding: 0 0 100px; background: #fff; }   /* bottom padding keeps content clear of the tab bar */
+
+/* Header */
+.dash-header { padding: 22px 20px 0; }
+
+.dash-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.dash-hello { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.dash-top h1 { margin: 2px 0; font-size: 1.5rem; }
+.dash-biz { margin: 0; font-size: 0.85rem; color: var(--muted); }
+
+.dash-logout {
+  padding: 7px 13px;
+  border-radius: 999px;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 0.8rem;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.dash-actions { display: flex; gap: 8px; }
+
+/* Segmented control: Today / This Week / This Month */
+.segmented {
+  display: flex;
+  margin-top: 22px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.segmented a {
+  flex: 1;
+  padding: 9px 0;
+  border-radius: 999px;
+  text-align: center;
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  transition: background 0.25s, color 0.25s;
+}
+.segmented a.active { background: var(--blue); color: white; }
+
+/* Banner carousel: Revenue / Profit / Sales, one card on screen at a time */
+.banner-track {
+  display: flex;
+  gap: 12px;                              /* the gap between cards while you swipe */
+  margin: 20px 16px 0;                    /* margin (not padding), so each card can be exactly 100% of the track */
+  overflow-x: auto;
+  overscroll-behavior-x: contain;         /* a swipe here never triggers the browser's back gesture */
+  scroll-snap-type: x mandatory;          /* after a swipe, settle exactly on a card */
+  scrollbar-width: none;                  /* hide the scrollbar (Firefox) */
+}
+.banner-track::-webkit-scrollbar { display: none; }   /* hide it (Chrome, Safari) */
+
+.banner-card {
+  flex: 0 0 100%;                         /* full width: only one card is visible at a time */
+  position: relative;
+  box-sizing: border-box;
+  min-height: 170px;
+  padding: 18px 20px;
+  overflow: hidden;                       /* clips the orb to the rounded corners */
+  border-radius: 20px;
+  color: white;
+  background: linear-gradient(135deg, #2f4fd0 0%, #3b5bdb 45%, #5b78e8 100%);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;               /* a hard flick can't skip over a card */
+}
+.banner-card > :not(.banner-orb) { position: relative; }   /* text sits above the orb */
+
+.banner-orb {
+  position: absolute;
+  right: -36px;
+  bottom: -50px;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.04) 70%);
+  pointer-events: none;
+}
+
+.banner-label { margin: 0; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.8; }
+.banner-big   { margin: 6px 0 2px; font-size: 2.2rem; font-weight: 700; }
+.banner-sub   { margin: 0 0 16px; font-size: 0.85rem; opacity: 0.85; }
+
+/* Money with more than one currency: the first is big, the others smaller underneath */
+.money-line { display: block; }
+.money-line + .money-line { font-size: 1.4rem; }
+.banner-big small { font-size: 0.9rem; font-weight: 600; opacity: 0.8; }
+
+.banner-btn {
+  display: inline-block;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.banner-dots { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
+.banner-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #d5daf0;
+  transition: width 0.25s, background 0.25s;
+}
+.banner-dots span.active { width: 18px; background: var(--blue); }
+
+/* White cards: shared look (thin border, because white on white needs an edge) */
+.dash-section, .qa {
+  background: var(--card);
+  border: 1px solid var(--edge);
+  box-shadow: 0 6px 20px rgba(26, 26, 46, 0.05);
+}
+
+/* Quick actions row */
+.quick-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 16px 16px 0;
+}
+
+.qa {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 0 12px;
+  border-radius: 18px;
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--blue);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.qa:active { transform: scale(0.95); }
+
+.qa svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The main action: blue gradient with a colored glow (must stay below the shared card rule) */
+.qa-primary {
+  color: white;
+  border-color: transparent;
+  background: linear-gradient(160deg, #5b78e8, #3b5bdb);
+  box-shadow: 0 10px 24px rgba(59, 91, 219, 0.35);
+}
+
+/* Sections */
+.dash-section { margin: 16px 16px 0; padding: 16px 18px; border-radius: 20px; }
+.dash-section h3 { margin: 0 0 12px; font-size: 1rem; }
+
+.section-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.section-head h3 { margin: 0; }
+.see-all { font-size: 0.82rem; font-weight: 600; color: var(--blue); text-decoration: none; }
+
+/* Recent sales */
+.recent-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; }
+.recent-row + .recent-row { border-top: 1px solid var(--edge); }        /* a hairline between rows, not above the first */
+.recent-info { min-width: 0; }                                          /* lets a long list of names shrink and show "…" */
+.recent-name {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent-sub { margin: 2px 0 0; font-size: 0.78rem; color: var(--muted); }
+.recent-amount { margin: 0; font-weight: 700; color: var(--teal); white-space: nowrap; }
+.recent-amount span { font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+
+/* Top products */
+.rank-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.rank-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+.rank-body { flex: 1; min-width: 0; }
+.rank-line { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 5px; }
+.rank-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-count { color: var(--muted); flex-shrink: 0; margin-left: 8px; }
+.rank-track { height: 6px; border-radius: 999px; background: var(--blue-soft); overflow: hidden; }
+.rank-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--blue), #7b8fd6);
+  animation: grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: 0.3s;
+}
+@keyframes grow { from { width: 0; } }   /* bars grow from zero to their real width */
+
+/* Low stock */
+.low-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.low-name { margin: 0 0 4px; font-weight: 600; }
+.low-btn {
+  padding: 8px 14px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--gold);
+  color: var(--ink);
+}
+
+/* Low-stock alert row (tappable, links to the Stock page) */
+.alert-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--orange-soft);
+  text-decoration: none;
+  color: inherit;                         /* links are blue by default; keep our own colors */
+}
+.alert-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;                         /* never squash the circle */
+  background: #ffe3b8;
+  color: var(--orange);
+}
+.alert-icon svg, .alert-chevron {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.alert-text { flex: 1; min-width: 0; }
+.alert-title { margin: 0; font-weight: 600; color: var(--orange); }
+.alert-sub { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
+.alert-chevron { color: var(--muted); }
+
+/* ---------- 12. Sign-in screens ---------- */
+
+/* PIN screen */
+body.pin-page {
+  max-width: none;
+  color: white;
+  background:
+    radial-gradient(circle at 15% 8%, rgba(70, 96, 230, 0.45), transparent 45%),
+    radial-gradient(circle at 90% 95%, rgba(31, 157, 143, 0.35), transparent 45%),
+    #0a0e22;
+}
+
+/* A soft light that slowly breathes behind the keypad */
+body.pin-page::before {
+  content: "";
+  position: fixed;
+  top: 18%;
+  left: 50%;
+  width: 340px;
+  height: 340px;
+  margin-left: -170px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(110, 140, 255, 0.35), transparent 70%);
+  filter: blur(30px);
+  pointer-events: none;
+  animation: orb 9s ease-in-out infinite alternate;
+}
+@keyframes orb {
+  from { transform: scale(0.9) translateY(0); }
+  to   { transform: scale(1.15) translateY(30px); }
+}
+
+.pin-screen {
+  position: relative;                     /* sits above the glow */
+  z-index: 1;
+  max-width: 340px;
+  margin: 0 auto;
+  padding-top: 24px;
+  text-align: center;
+}
+
+.pin-avatar {
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: white;
+  box-shadow:
+    0 0 0 5px rgba(255, 255, 255, 0.08),
+    0 14px 40px rgba(0, 0, 0, 0.45),
+    0 0 50px rgba(120, 150, 255, 0.35);
+}
+
+.pin-name { margin: 0; font-weight: 500; letter-spacing: 0.02em; }
+
+.pin-hint {
+  margin: 6px 0 0;
+  min-height: 1.4em;                      /* reserves the line so the layout doesn't jump */
+  font-size: 0.9rem;
+  opacity: 0.65;
+}
+.pin-hint.error { color: #ff9a9a; opacity: 1; }
+
+/* Dots */
+.pin-dots { display: flex; justify-content: center; gap: 20px; margin: 28px 0 8px; }
+
+.dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    box-shadow 0.25s,
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);   /* overshoots slightly, like a spring */
+}
+.dot.filled {
+  background: white;
+  border-color: white;
+  transform: scale(1.2);
+  box-shadow: 0 0 14px 3px rgba(150, 180, 255, 0.8);
+}
+
+.pin-dots.shake { animation: shake 0.45s; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-10px); }
+  40% { transform: translateX(10px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
+}
+
+/* Keypad */
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  justify-items: center;
+  margin-top: 28px;
+}
+
+.key {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.9rem;
+  font-weight: 300;                       /* thin digits feel more refined than bold ones */
+  color: white;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;             /* no double-tap-to-zoom delay */
+  -webkit-tap-highlight-color: transparent;
+
+  /* Frosted glass */
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+
+  /* This is the RELEASE speed: slow, so the glow fades out gently */
+  transition:
+    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.6s ease-out,
+    background 0.6s ease-out;
+
+  /* Keys rise in one after another when the page opens */
+  animation: key-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--i) * 40ms);
+}
+@keyframes key-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.94); }
+}
+
+/* The press: the glow appears almost instantly, then fades at the slow release speed above */
+.key.pressed {
+  transform: scale(0.92);
+  background: linear-gradient(145deg, rgba(160, 185, 255, 0.55), rgba(110, 140, 255, 0.25));
+  box-shadow:
+    0 0 0 1px rgba(190, 210, 255, 0.7),
+    0 0 26px 8px rgba(120, 155, 255, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition-duration: 0.08s;
+}
+
+.key.ghost {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  font-size: 1rem;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.key.ghost.pressed {
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 0 20px 4px rgba(120, 155, 255, 0.4);
+}
+.key.is-empty { visibility: hidden; }
+
+/* Welcome hero (full-screen landing) */
+body.hero-page { padding: 0; background: #14205e; }
+
+.hero {
+  position: relative;                     /* children are positioned inside this box */
+  height: 100vh;
+  height: 100dvh;                         /* phones: ignores the browser's collapsing address bar */
+  overflow: hidden;                       /* clip anything that sticks out of the screen */
+  background: linear-gradient(160deg, #7b8fd6 0%, #5468c4 45%, #1f2f7d 100%);
+  color: white;
+}
+
+/* Soft organic shapes */
+.shape { position: absolute; }
+.shape-1 {
+  width: 420px;
+  height: 520px;
+  top: 8%;
+  left: 25%;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0));
+  border-radius: 55% 45% 60% 40% / 45% 55% 45% 55%;
+  transform: rotate(-12deg);
+}
+.shape-2 {
+  width: 380px;
+  height: 380px;
+  bottom: 15%;
+  left: -120px;
+  background: rgba(30, 60, 170, 0.55);
+  border-radius: 50% 50% 40% 60% / 60% 40% 60% 40%;
+}
+
+/* Glossy spheres (also used in the Login / Sign Up header) */
+.sphere {
+  position: absolute;
+  border-radius: 50%;
+  box-shadow: 0 20px 40px rgba(10, 20, 80, 0.35);
+  animation: bob 7s ease-in-out infinite alternate;
+}
+.sphere-dark {
+  width: 150px; height: 150px; top: -40px; left: -40px;
+  background: radial-gradient(circle at 35% 30%, #5b78e8, #1b2a78 70%);
+}
+.sphere-light {
+  width: 110px; height: 110px; top: 60px; right: 30px; animation-delay: -2s;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #b9c9ff 55%, #7f9bf0 100%);
+}
+.sphere-small {
+  width: 56px; height: 56px; top: 55%; left: 34px; animation-delay: -4s;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #b9c9ff 60%, #7f9bf0 100%);
+}
+.sphere-bottom {
+  width: 130px; height: 130px; bottom: 30px; left: 70px; animation-delay: -1s;
+  background: radial-gradient(circle at 35% 30%, #4d6be0, #14205e 75%);
+}
+
+@keyframes bob {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-14px); }
+}
+
+/* Centered text */
+.hero-text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 42%;
+  transform: translateY(-50%);
+  padding: 0 32px;
+  text-align: center;
+  z-index: 2;
+}
+.hero-text h1 { margin: 0 0 10px; font-size: 1.9rem; }
+.hero-text p  { margin: 0; line-height: 1.4; opacity: 0.9; }
+
+/* Glass buttons at the bottom */
+.hero-tabs {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 28px;
+  display: flex;
+  gap: 12px;
+  z-index: 2;
+}
+
+.hero-tabs a {
+  flex: 1;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  font-weight: 600;
+  color: white;
+  border-radius: 999px;
+
+  /* 1. See-through, with a diagonal sheen */
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.08));
+
+  /* 2. Blur whatever is behind the button */
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+
+  /* 3. A thin bright edge, like the rim of a glass pane */
+  border: 1px solid rgba(255, 255, 255, 0.35);
+
+  /* 4. Soft shadow outside, and a highlight line inside along the top edge */
+  box-shadow:
+    0 8px 24px rgba(10, 20, 80, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+
+  transition: transform 0.1s;
+}
+.hero-tabs a:active { transform: scale(0.97); }
+
+/* Sign up is the main action, so its glass is a little brighter.
+   Needs ".hero-tabs" in front so it beats the ".hero-tabs a" rule above. */
+.hero-tabs .tab-signup {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.2));
+}
+
+/* Sheet layout: gradient header + white card (Login, Sign Up) */
+body.sheet-page { padding: 0; background: #fff; }
+
+.sheet-header {
+  position: relative;                     /* the spheres position themselves inside this box */
+  height: 220px;
+  overflow: hidden;
+  background: linear-gradient(160deg, #7b8fd6 0%, #5468c4 55%, #1f2f7d 100%);
+}
+
+.back-btn {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: white;
+  text-decoration: none;
+  font-size: 0.9rem;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.sheet {
+  position: relative;
+  z-index: 1;
+  margin-top: -32px;                      /* pulls the card up over the header */
+  min-height: calc(100vh - 188px);        /* header 220px minus the 32px overlap */
+  box-sizing: border-box;
+  padding: 28px 20px 40px;
+  background: #fff;
+  border-radius: 28px 28px 0 0;           /* only the top corners are rounded */
+}
+
+.sheet h1 {
+  margin: 0 0 20px;
+  text-align: center;
+  font-size: 1.6rem;
+  color: var(--blue);
+}
+
+.sheet-note { margin: -10px 0 20px; text-align: center; font-size: 0.9rem; color: var(--muted); }
+
+.sheet-foot { margin-top: 20px; text-align: center; font-size: 0.9rem; color: var(--muted); }
+.sheet-foot a { color: var(--blue); font-weight: 600; text-decoration: none; }
+
+/* Staff grid (circular, Login page) */
+.staff-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);  /* three equal columns */
+  gap: 22px 12px;                         /* row gap, column gap */
+  margin: 8px 0 24px;
+}
+
+.staff-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.staff-circle {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 1.8rem;
+  font-weight: bold;
+  box-shadow: 0 8px 18px rgba(26, 26, 46, 0.18);
+  transition: transform 0.12s;
+}
+.staff-tile:active .staff-circle { transform: scale(0.92); }
+
+.staff-tile .staff-name {
+  margin: 8px 0 0;
+  max-width: 100%;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;                /* long names end with "…" instead of breaking the layout */
+  white-space: nowrap;
+}
+.staff-tile .staff-role { margin: 2px 0 0; font-size: 0.75rem; color: var(--muted); }
+
+/* ---------- 13. Style for the sync-status------------*/
+.sync-status {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  z-index: 1000;
+}
+.sync-status.pending{ background: #f59e0b;}
+.sync-status.syncing{ background: #2563eb;}
+.sync-status.done{ background: #16a34a;}
+.sync-status.error{ background: #dc2626;}
+
+/* ---------- 14. Page transitions ---------- */
+@view-transition { navigation: auto; }    /* animate between pages instead of flashing */
+
+/* Timing for everything */
+::view-transition-group(*) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);   /* fast start, soft landing */
+}
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 0.35s; }
+
+.sphere-dark  { view-transition-name: sphere-dark; }
+.sphere-light { view-transition-name: sphere-light; }
+
+.sheet { view-transition-name: sheet; }
+
+/* Card arriving from the Welcome page: slide up */
+::view-transition-new(sheet):only-child {
+  animation: sheet-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* Card leaving (Back to Welcome): slide down */
+::view-transition-old(sheet):only-child {
+  animation: sheet-down 0.3s ease-in both;
+}
+
+@keyframes sheet-up   { from { transform: translateY(80px); opacity: 0; } }
+@keyframes sheet-down { to   { transform: translateY(80px); opacity: 0; } }
+
+/* ---------- 14. Reduced motion: one place for every animation ---------- */
+@media (prefers-reduced-motion: reduce) {
+  body.pin-page::before,
+  .key,
+  .pin-dots.shake,
+  .sphere,
+  .rise,
+  .rank-fill { animation: none; }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}

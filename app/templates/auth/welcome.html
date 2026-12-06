@@ -1,0 +1,26 @@
+<!-- app/templates/auth/welcome.html -->
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block body_class %}hero-page{% endblock %}
+
+{% block content %}
+  <div class="hero">
+    <div class="shape shape-1"></div>
+    <div class="shape shape-2"></div>
+
+    <div class="sphere sphere-dark"></div>
+    <div class="sphere sphere-light"></div>
+    <div class="sphere sphere-small"></div>
+    <div class="sphere sphere-bottom"></div>
+
+    <div class="hero-text">
+      <h1>AfriCode Store</h1>
+      <p>Track your stock, sales and profit, even offline.</p>
+    </div>
+
+    <div class="hero-tabs">
+      <a class="tab-signin" href="{{ url_for('auth.login') }}">Sign in</a>
+      <a class="tab-signup" href="{{ url_for('auth.signup') }}">Sign up</a>
+    </div>
+  </div>
+{% endblock %}

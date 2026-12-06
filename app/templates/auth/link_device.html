@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Find Your Business{% endblock %}
+{% block body_class %}sheet-page{% endblock %}
+
+{% block content %}
+  <div class="sheet-header">
+    <a class="back-btn" href="{{ url_for('auth.welcome') }}">‹ Back</a>
+    <div class="sphere sphere-dark"></div>
+    <div class="sphere sphere-light"></div>
+  </div>
+
+  <div class="sheet">
+    <h1>Which business?</h1>
+    <p class="sheet-note">Enter your business name to see who can sign in on this device.</p>
+
+    {% with messages = get_flashed_messages() %}
+      {% for message in messages %}<p class="flash-msg">{{ message }}</p>{% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+      <div class="field">
+        <label for="business_name">Business name</label>
+        <input id="business_name" type="text" name="business_name" autocomplete="off" required>
+      </div>
+      <button type="submit" class="btn btn-blue">Continue</button>
+    </form>
+
+    <p class="sheet-foot">New here? <a href="{{ url_for('auth.signup') }}">Set up your business</a></p>
+  </div>
+{% endblock %}

@@ -1,0 +1,22 @@
+<!-- app/templates/_tabbar.html -->
+<nav class="tabbar">
+  <a href="{{ url_for('dashboard.home') }}" class="tab {{ 'active' if active == 'home' }}">
+    <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+    <span>Home</span>
+  </a>
+
+  <a href="{{ url_for('stock.list_items') }}" class="tab {{ 'active' if active == 'stock' }}">
+    <svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+    <span>Stock</span>
+  </a>
+
+  <a href="{{ url_for('sales.new_sale') }}" class="tab tab-sell">
+    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    <span>Sell</span>
+  </a>
+
+  <a href="{{ url_for('sales.list_sales') }}" class="tab {{ 'active' if active == 'sales' }}">
+    <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
+    <span>Sales</span>
+  </a>
+</nav>

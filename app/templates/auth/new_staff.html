@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Add Staff{% endblock %}
+{% block body_class %}plain-page{% endblock %}
+
+{% block content %}
+  <header class="topbar">
+    <a class="topbar-back" href="{{ url_for('auth.staff_list') }}" aria-label="Back to staff">
+      <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+    </a>
+    <h1 class="topbar-title">Add Staff</h1>
+  </header>
+
+  {% with messages = get_flashed_messages() %}
+    {% for message in messages %}<p class="flash-msg">{{ message }}</p>{% endfor %}
+  {% endwith %}
+
+  <form method="POST">
+    <div class="field">
+      <label for="name">Name <span class="req">*</span></label>
+      <input id="name" type="text" name="name" maxlength="80" placeholder="e.g. Mariama" autocomplete="off" required>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="pin">PIN <span class="req">*</span></label>
+        <input id="pin" type="password" name="pin" maxlength="4" pattern="\d{4}" inputmode="numeric" autocomplete="new-password" required>
+      </div>
+      <div class="field">
+        <label for="confirm_pin">Confirm PIN <span class="req">*</span></label>
+        <input id="confirm_pin" type="password" name="confirm_pin" maxlength="4" pattern="\d{4}" inputmode="numeric" autocomplete="new-password" required>
+      </div>
+    </div>
+
+    <p class="form-hint">Tell them their PIN in person. On the login screen they pick their name and type it.</p>
+
+    <button type="submit" class="btn btn-blue">Add Staff</button>
+  </form>
+{% endblock %}

@@ -1,0 +1,3 @@
+{% for category, message in get_flashed_messages(with_categories=true) %}
+<p class="flash-msg {{ 'ok' if category == 'ok'}}">{{ message }}</p>
+{% endfor %}

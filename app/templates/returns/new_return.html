@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Return Item{% endblock %}
+{% block body_class %}plain-page{% endblock %}
+
+{% block content %}
+  <header class="topbar">
+    <a class="topbar-back" href="{{ url_for('sales.list_sales') }}" aria-label="Back to sales">
+      <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+    </a>
+    <h1 class="topbar-title">Return Item</h1>
+  </header>
+
+  {% with messages = get_flashed_messages() %}
+    {% for message in messages %}<p class="flash-msg">{{ message }}</p>{% endfor %}
+  {% endwith %}
+
+  <p class="recap">
+    Sale from {{ sale.date.strftime("%b %d, %Y · %H:%M") }} · {{ '{:,.2f}'.format(sale.total_amount) }} {{ sale.currency }}
+  </p>
+
+  <form method="POST" id="return-form" data-currency="{{ sale.currency }}">
+
+    <p class="field-label">Which item? <span class="req">*</span></p>
+    <div class="pick-list">
+      {% for line, remaining in lines_with_remaining %}
+      <label class="pick {% if remaining <= 0 %}disabled{% endif %}">
+        <input type="radio" name="line_id" value="{{ line.id }}"
+               data-remaining="{{ remaining }}" data-price="{{ line.unit_price_at_sale }}"
+               {% if remaining <= 0 %}disabled{% endif %} required>
+        <div class="pick-body">
+          <div>
+            <p class="pick-name">{{ line.item.name }}</p>
+            <p class="pick-sub">
+              {% if remaining <= 0 %}Fully returned{% else %}Sold {{ line.quantity }} · {{ remaining }} left to return{% endif %}
+            </p>
+          </div>
+          <span class="pick-price">{{ line.unit_price_at_sale }}</span>
+        </div>
+      </label>
+      {% endfor %}
+    </div>
+
+    <p class="empty" id="no-items" hidden>Everything on this sale has already been returned.</p>
+
+    <div class="field">
+      <label for="quantity">Quantity to return <span class="req">*</span></label>
+      <div class="qty-stepper">
+        <button type="button" class="qty-btn" id="minus" aria-label="One less">−</button>
+        <input id="quantity" type="number" name="quantity" value="1" min="1" step="1" inputmode="numeric" required>
+        <button type="button" class="qty-btn" id="plus" aria-label="One more">+</button>
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="summary-row"><span id="qty-note">&nbsp;</span></div>
+      <div class="summary-row total"><span>Value returned</span><span id="s-value"></span></div>
+    </div>
+
+    <div class="field">
+      <label for="reason">Reason (optional)</label>
+      <input id="reason" type="text" name="reason" maxlength="255" placeholder="e.g. Bottle was damaged">
+    </div>
+
+    <div class="chips">
+      <button type="button" class="chip" data-reason="Damaged">Damaged</button>
+      <button type="button" class="chip" data-reason="Wrong item">Wrong item</button>
+      <button type="button" class="chip" data-reason="Changed mind">Changed mind</button>
+    </div>
+
+    <button type="submit" class="btn btn-blue" id="submit-btn">Process Return</button>
+  </form>
+
+  <script>
+    const form = document.getElementById("return-form");
+    const currency = form.dataset.currency;
+    const radios = document.querySelectorAll('input[name="line_id"]');
+    const qty = document.getElementById("quantity");
+    const note = document.getElementById("qty-note");
+    const valueEl = document.getElementById("s-value");
+    const submitBtn = document.getElementById("submit-btn");
+    const noItems = document.getElementById("no-items");
+    const reasonInput = document.getElementById("reason");
+
+    function selected() {
+      return document.querySelector('input[name="line_id"]:checked');
+    }
+
+    // Force the quantity into the allowed range: at least 1, at most what's left on this line
+    function clamp() {
+      const radio = selected();
+      if (!radio) return;
+      const max = Number(radio.dataset.remaining);
+      qty.max = max;
+      qty.value = Math.min(Math.max(parseInt(qty.value, 10) || 1, 1), max);
+    }
+
+    // Refresh the two summary lines (this doesn't rewrite the box, so typing isn't interrupted)
+    function update() {
+      const radio = selected();
+      if (!radio) return;
+      const max = Number(radio.dataset.remaining);
+      const q = Math.min(Math.max(parseInt(qty.value, 10) || 0, 0), max);
+      note.textContent = "Up to " + max + " can be returned";
+      valueEl.textContent = (q * Number(radio.dataset.price)).toFixed(2) + " " + currency;
+    }
+
+    radios.forEach(r => r.addEventListener("change", () => { clamp(); update(); }));
+
+    document.getElementById("plus").addEventListener("click", () => {
+      qty.value = (parseInt(qty.value, 10) || 0) + 1;
+      clamp(); update();
+    });
+    document.getElementById("minus").addEventListener("click", () => {
+      qty.value = (parseInt(qty.value, 10) || 1) - 1;
+      clamp(); update();
+    });
+
+    qty.addEventListener("input", update);                          // typing: update the summary only
+    qty.addEventListener("change", () => { clamp(); update(); });   // leaving the box: fix the number
+
+    document.querySelectorAll("[data-reason]").forEach(btn => {
+      btn.addEventListener("click", () => { reasonInput.value = btn.dataset.reason; });
+    });
+
+    // On load: pick the first item that can still be returned
+    const first = document.querySelector('input[name="line_id"]:not(:disabled)');
+    if (first) {
+      first.checked = true;
+      clamp(); update();
+    } else {
+      submitBtn.disabled = true;      // nothing left to return on this sale
+      noItems.hidden = false;
+    }
+  </script>
+{% endblock %}

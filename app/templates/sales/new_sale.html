@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+{% block title %}New Sale{% endblock %}
+{% block body_class %}cart-page{% endblock %}
+
+{% block content %}
+  <header class="topbar">
+    <a class="topbar-back" href="{{ url_for('dashboard.home') }}" aria-label="Back to dashboard">
+      <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+    </a>
+    <div>
+      <h1 class="topbar-title">New Sale</h1>
+      <p class="topbar-sub">Add products to the cart</p>
+    </div>
+  </header>
+
+  {% include "_flash.html" %}
+
+  <div class="search-box">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input type="search" id="search" placeholder="Search products..." autocomplete="off">
+  </div>
+
+  <form method="POST" id="sale-form"
+        data-user="{{ session['user_id'] }}" data-business="{{ session['business_id'] }}" data-low="{{ low_limit }}">
+    <div class="inv-list">
+      {% for item in items %}
+      {% set status = 'in' if not item.track_stock else ('out' if item.current_quantity == 0 else ('low' if item.current_quantity <= low_limit else 'in')) %}
+
+      <div class="inv-row pos-row {% if status == 'out' %}is-out{% endif %}"
+           data-name="{{ item.name|lower }}"
+           data-price="{{ item.selling_price }}"
+           data-currency="{{ item.currency }}"
+           {% if item.track_stock %}data-stock="{{ item.current_quantity }}" data-max="{{ item.current_quantity }}"{% endif %}>
+
+        <div class="inv-thumb swatch-{{ item.id % 5 }}">
+          {% if item.image_url %}
+            <img src="{{ item.image_url }}" alt="{{ item.name }}">
+          {% else %}
+            {{ item.name[0]|upper }}
+          {% endif %}
+        </div>
+
+        <div class="inv-info">
+          <p class="inv-name">{{ item.name }}</p>
+          <p class="inv-price">{{ item.selling_price }} {{ item.currency }}</p>
+          {% if item.track_stock %}
+            <span class="status-pill {{ status }}">
+              {% if status == 'out' %}Out of stock{% elif status == 'low' %}Low stock · {{ item.current_quantity }}{% else %}In stock · {{ item.current_quantity }}{% endif %}
+            </span>
+          {% endif %}
+        </div>
+
+        <div class="pos-stepper">
+          <button type="button" class="pos-btn minus" aria-label="One less {{ item.name }}" disabled>−</button>
+          <span class="pos-qty">0</span>
+          <button type="button" class="pos-btn plus" aria-label="One more {{ item.name }}">+</button>
+        </div>
+
+        <input type="hidden" name="item_id" value="{{ item.id }}">
+        <input type="hidden" name="quantity" value="0" class="qty-input">
+      </div>
+      {% endfor %}
+    </div>
+
+    <p class="empty" id="no-results" hidden>No products match your search.</p>
+    {% if not items %}<p class="empty">No products yet. Add one from the Stock page first.</p>{% endif %}
+
+    <div id="toast"></div>
+    <div class="cart-bar">
+      <div class="cart-icon">
+        <svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6"/></svg>
+        <span class="cart-badge" id="cart-count" hidden>0</span>
+      </div>
+      <div class="cart-text">
+        <p class="cart-line" id="cart-items">No items yet</p>
+        <p class="cart-total" id="cart-total">Total: 0.00</p>
+      </div>
+      <button type="submit" id="complete-btn" disabled>Complete Sale</button>
+    </div>
+  </form>
+
+  <script>
+    const rows = document.querySelectorAll(".pos-row");
+    const form = document.getElementById("sale-form");
+    const search = document.getElementById("search");
+    const noResults = document.getElementById("no-results");
+    const countEl = document.getElementById("cart-count");
+    const itemsEl = document.getElementById("cart-items");
+    const totalEl = document.getElementById("cart-total");
+    const completeBtn = document.getElementById("complete-btn");
+    const toast = document.getElementById("toast");
+    const lowLimit = Number(form.dataset.low);
+    let toastTimer;
+
+    function showToast(message, good = false) {
+      toast.textContent = message;
+      toast.classList.toggle("ok", good);              // green for good news, red for problems
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 3000);
+    }
+
+    // The one function that redraws the cart from the hidden quantity fields
+    function refresh() {
+      let count = 0;
+      const totals = {};                               // one running total per currency, e.g. {USD: 12.5, LRD: 500}
+
+      rows.forEach(row => {
+        const qty = Number(row.querySelector(".qty-input").value);
+        count += qty;
+
+        if (qty > 0) {
+          const currency = row.dataset.currency;
+          totals[currency] = (totals[currency] || 0) + qty * Number(row.dataset.price);
+        }
+
+        row.querySelector(".pos-qty").textContent = qty;
+        row.querySelector(".minus").disabled = (qty === 0);
+        row.classList.toggle("in-cart", qty > 0);
+      });
+
+      const parts = Object.entries(totals).map(([currency, amount]) => amount.toFixed(2) + " " + currency);
+
+      countEl.textContent = count;
+      countEl.hidden = (count === 0);
+      itemsEl.textContent = count === 0 ? "No items yet" : count + (count === 1 ? " item" : " items");
+      totalEl.textContent = "Total: " + (parts.length ? parts.join(" + ") : "0.00");
+      completeBtn.disabled = (count === 0);
+      completeBtn.textContent = "Complete Sale";
+    }
+
+    function clearCart() {
+      rows.forEach(row => { row.querySelector(".qty-input").value = 0; });
+      refresh();
+    }
+
+    // Stock still available on this phone = the number the page loaded with, minus sales waiting to be sent
+    async function applyPending() {
+      let waiting = [];
+      try { waiting = await Outbox.all(); } catch (error) { /* no phone storage: nothing is waiting */ }
+
+      const taken = {};
+      waiting
+        .filter(sale => !sale.error && String(sale.business_id) === form.dataset.business)
+        .forEach(sale => sale.lines.forEach(line => {
+          taken[line.item_id] = (taken[line.item_id] || 0) + line.quantity;
+        }));
+
+      rows.forEach(row => {
+        if (row.dataset.stock === undefined) return;              // stock isn't tracked for this product
+        const itemId = row.querySelector('input[name="item_id"]').value;
+        const left = Math.max(0, Number(row.dataset.stock) - (taken[itemId] || 0));
+        row.dataset.max = left;
+
+        // Same rules as the page's template: out at 0, low at or below the limit
+        const status = left === 0 ? "out" : (left <= lowLimit ? "low" : "in");
+        const pill = row.querySelector(".status-pill");
+        if (pill) {
+          pill.className = "status-pill " + status;
+          pill.textContent = status === "out" ? "Out of stock"
+                           : (status === "low" ? "Low stock · " : "In stock · ") + left;
+        }
+        row.classList.toggle("is-out", left === 0);
+      });
+    }
+
+    rows.forEach(row => {
+      const input = row.querySelector(".qty-input");
+      const name = row.querySelector(".inv-name").textContent;
+
+      row.querySelector(".plus").addEventListener("click", () => {
+        const qty = Number(input.value);
+        const max = row.dataset.max;                  // read now, because sales waiting to be sent can lower it
+
+        if (max === undefined || qty < Number(max)) {
+          input.value = qty + 1;
+          refresh();
+        } else if (Number(max) === 0) {
+          showToast(name + " is out of stock");
+        } else {
+          showToast("No more " + name + " in stock");
+        }
+      });
+
+      row.querySelector(".minus").addEventListener("click", () => {
+        const qty = Number(input.value);
+        if (qty > 0) {
+          input.value = qty - 1;
+          refresh();
+        }
+      });
+    });
+
+    search.addEventListener("input", () => {
+      const query = search.value.trim().toLowerCase();
+      let shown = 0;
+      rows.forEach(row => {
+        const match = row.dataset.name.includes(query);
+        row.hidden = !match;                          // hidden rows stay in the cart, just out of sight
+        if (match) shown++;
+      });
+      noResults.hidden = shown > 0 || rows.length === 0;
+    });
+
+    // Turn the cart into a sale the server and the outbox both understand
+    function buildSale() {
+      const lines = [];
+      rows.forEach(row => {
+        const qty = Number(row.querySelector(".qty-input").value);
+        if (qty > 0) {
+          lines.push({ item_id: Number(row.querySelector('input[name="item_id"]').value), quantity: qty });
+        }
+      });
+      return {
+        local_id: crypto.randomUUID(),                // this sale's own id: sending it twice can never record it twice
+        created_at: new Date().toISOString(),         // when it really happened
+        business_id: form.dataset.business,
+        user_id: form.dataset.user,
+        strict: true,                                 // while the cashier is here, the server may refuse what can't be sold
+        lines: lines,
+      };
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();                         // we send the sale ourselves, so a dropped connection can't lose it
+      completeBtn.disabled = true;
+      completeBtn.textContent = "Saving…";
+
+      const sale = buildSale();
+
+      let savedOnPhone = true;
+      try { await Outbox.add(sale); } catch (error) { savedOnPhone = false; }      // 1. safe on the phone first
+
+      const result = await Outbox.send(sale);                                      // 2. then try the server
+
+      if (result.reached && result.ok) {
+        try { await Outbox.remove(sale.local_id); } catch (error) {}
+        location.reload();                            // fresh stock numbers, and the server's "Sale recorded" message
+        return;
+      }
+
+      if (result.reached && (result.status === 400 || result.status === 409)) {
+        try { await Outbox.remove(sale.local_id); } catch (error) {}               // refused: the cashier is here, so fix the cart
+        showToast(result.error || "The sale could not be saved.");
+        refresh();
+        return;
+      }
+
+      // The server couldn't be reached (or we're signed out): keep the sale on the phone
+      if (!savedOnPhone) {
+        showToast("No connection, and this phone can't keep the sale. Try again when you're online.");
+        refresh();
+        return;
+      }
+
+      sale.strict = false;                            // from now on it's an offline sale: it must be recorded
+      await Outbox.add(sale);
+      clearCart();
+      await applyPending();
+      showToast(result.status === 401
+        ? "You were signed out. The sale is saved on this phone and will be sent after you sign in."
+        : "Saved on this phone. It will be sent when you're back online.", true);
+    });
+
+    // If the person comes back with the Back button, the page may be restored mid-"Saving…"
+    window.addEventListener("pageshow", refresh);
+
+    refresh();
+    applyPending();
+  </script>
+{% endblock %}

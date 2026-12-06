@@ -1,0 +1,183 @@
+<!-- app/templates/dashboard/home.html -->
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block body_class %}dash-page{% endblock %}
+
+{% block content %}
+  {% set period = request.args.get('period', 'today') %}
+  {% set period_text = {'today': 'Today', 'week': 'Last 7 days', 'month': 'Last 30 days'}.get(period, 'Today') %}
+  {% set greeting = 'Good morning' if now.hour < 12 else ('Good afternoon' if now.hour < 18 else 'Good evening') %}
+
+  <header class="dash-header">
+
+    <div class="dash-top">
+      <div>
+        <p class="dash-hello">{{ now.strftime('%A, %b %d') }}</p>
+        <h1>{{ greeting }}, {{ user.name }}</h1>
+        <p class="dash-biz">{{ user.business.name }}</p>
+      </div>
+            <div class="dash-actions">
+        {% if user.role == 'owner' %}<a class="dash-logout" href="{{ url_for('auth.staff_list') }}">Staff</a>{% endif %}
+        <a class="dash-logout" href="{{ url_for('auth.logout') }}">Log out</a>
+      </div>
+    </div>
+
+    <nav class="segmented">
+      <a class="{{ 'active' if period == 'today' }}" href="{{ url_for('dashboard.home', period='today') }}">Today</a>
+      <a class="{{ 'active' if period == 'week' }}"  href="{{ url_for('dashboard.home', period='week') }}">This Week</a>
+      <a class="{{ 'active' if period == 'month' }}" href="{{ url_for('dashboard.home', period='month') }}">This Month</a>
+    </nav>
+  </header>
+
+    <section class="rise" style="--i: 0">
+    <div class="banner-track" id="banner-track">
+
+      <div class="banner-card">
+        <span class="banner-orb"></span>
+        <p class="banner-label">Revenue</p>
+                <p class="banner-big">
+          {% for currency, amount in revenue|dictsort(reverse=true) %}
+            <span class="money-line">{{ '{:,.2f}'.format(amount) }} <small>{{ currency }}</small></span>
+          {% else %}
+            <span class="money-line">0.00</span>
+          {% endfor %}
+        </p>
+        <p class="banner-sub">{{ period_text }}</p>
+        <a class="banner-btn" href="{{ url_for('sales.new_sale') }}">New sale</a>
+      </div>
+
+      <div class="banner-card">
+        <span class="banner-orb"></span>
+        <p class="banner-label">Profit</p>
+                <p class="banner-big">
+          {% for currency, amount in profit|dictsort(reverse=true) %}
+            <span class="money-line">{{ '{:,.2f}'.format(amount) }} <small>{{ currency }}</small></span>
+          {% else %}
+            <span class="money-line">0.00</span>
+          {% endfor %}
+        </p>
+        <p class="banner-sub">{{ period_text }}</p>
+        <a class="banner-btn" href="{{ url_for('stock.list_items') }}">Restock</a>
+      </div>
+
+      <div class="banner-card">
+        <span class="banner-orb"></span>
+        <p class="banner-label">Sales</p>
+        <p class="banner-big">{{ sale_count }}</p>
+        <p class="banner-sub">{{ period_text }}</p>
+        <a class="banner-btn" href="{{ url_for('sales.list_sales') }}">View sales</a>
+      </div>
+
+    </div>
+
+    <div class="banner-dots" id="banner-dots">
+      <span class="active"></span><span></span><span></span>
+    </div>
+  </section>
+
+    <nav class="quick-actions rise" style="--i: 3">
+    <a class="qa qa-primary" href="{{ url_for('sales.new_sale') }}">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      <span>New Sale</span>
+    </a>
+    <a class="qa" href="{{ url_for('stock.new_item') }}">
+      <svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+      <span>Add Product</span>
+    </a>
+    <a class="qa" href="{{ url_for('stock.list_items') }}">
+      <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 19v-4h-4"/></svg>
+      <span>Restock</span>
+    </a>
+  </nav>
+
+  <section class="dash-section rise" style="--i: 3">
+    <h3>Top Products</h3>
+    {% set max_sold = (top_items[0][1]|float) if top_items else 1 %}
+    {% for name, total_sold in top_items %}
+      <div class="rank-row">
+        <span class="rank-num">{{ loop.index }}</span>
+        <div class="rank-body">
+          <div class="rank-line">
+            <span class="rank-name">{{ name }}</span>
+            <span class="rank-count">{{ total_sold }} sold</span>
+          </div>
+          <div class="rank-track">
+            <div class="rank-fill" style="width: {{ (total_sold|float / (max_sold or 1) * 100)|round|int }}%"></div>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <p class="empty">No sales yet in this period.</p>
+    {% endfor %}
+  </section>
+
+    <section class="dash-section rise" style="--i: 3">
+    <h3>Inventory</h3>
+
+    {% if low_stock_items %}
+      <a class="alert-row" href="{{ url_for('stock.list_items') }}">
+        <span class="alert-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+        </span>
+        <div class="alert-text">
+          <p class="alert-title">Low stock</p>
+          <p class="alert-sub">{{ low_stock_items|length }} {{ 'item' if low_stock_items|length == 1 else 'items' }}</p>
+        </div>
+        <svg class="alert-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      </a>
+
+      {% for item in low_stock_items %}
+        <div class="low-row">
+          <div>
+            <p class="low-name">{{ item.name }}</p>
+            <span class="pill low">
+              {% if item.current_quantity == 0 %}Out of stock{% else %}{{ item.current_quantity }} left{% endif %}
+            </span>
+          </div>
+          <a class="low-btn" href="{{ url_for('stock.restock', item_id=item.id) }}">Restock</a>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="empty">Everything's well stocked.</p>
+    {% endif %}
+  </section>
+
+  <section class="dash-section rise" style="--i: 3">
+    <div class="section-head">
+      <h3>Recent Sales</h3>
+      <a class="see-all" href="{{ url_for('sales.list_sales')}}">View All</a>
+    </div>
+
+    {% for sale in recent_sales %}
+      {% set days_ago = (now.date() - sale.date.date()).days %}
+      <div class="recent-row">
+        <div class="recent-info">
+          <p class="recent-name">{{ sale.lines|map(attribute='item.name')|join(', ')}}</p>
+          <p class="recent-sub">
+            {{ 'Today' if days_ago == 0 else ( 'Yesterday' if days_ago == 1 else sale.date.strftime('%b %d')) }} {{ sale.date.strftime('%H:%M') }} {{ sale.lines|sum(attribute='quantity') }} items
+          </p>
+        </div>
+        <p class="recent-amount">+{{ '{:,.2f}'.format(sale.total_amount) }} <span>{{ sale.currency }}</span></p>
+      </div>
+      {% else %}
+        <p class="empty"> No sales yet. Tap new sale to record a sale.</p>
+      {% endfor %}
+
+  </section>
+  
+  {% with active = 'home' %}{% include "_tabbar.html" %}{% endwith %}
+
+    <script>
+    const track = document.getElementById("banner-track");
+    const dots = document.querySelectorAll("#banner-dots span");
+    const cards = track.querySelectorAll(".banner-card");
+
+    track.addEventListener("scroll", () => {
+      const step = cards[0].offsetWidth + 12;          // one card plus the 12px gap
+      let index = Math.round(track.scrollLeft / step); // how many cards we've scrolled past
+      const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+      if (atEnd) index = cards.length - 1;             // at the far end, the last dot is always on
+      dots.forEach((dot, i) => dot.classList.toggle("active", i === index));
+    });
+  </script>
+{% endblock %}

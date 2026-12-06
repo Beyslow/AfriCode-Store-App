@@ -1,0 +1,147 @@
+<!-- app/templates/stock/list_items.html -->
+{% extends "base.html" %}
+{% block title %}Stock{% endblock %}
+
+{% block body_class %}has-tabbar{% endblock %}
+
+{% block content %}
+    <h1 class="page-title">Inventory</h1>
+
+  {% with messages = get_flashed_messages() %}
+    {% for message in messages %}<p class="flash-msg">{{ message }}</p>{% endfor %}
+  {% endwith %}
+
+  <div class="inv-stats">
+    <div class="inv-tile tone-blue rise" style="--i: 0">
+      <span class="inv-icon">
+        <svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+      </span>
+      <div>
+        <p class="inv-label">Total Products</p>
+        <p class="inv-num">{{ total_count }}</p>
+      </div>
+    </div>
+
+    <div class="inv-tile tone-orange rise" style="--i: 1">
+      <span class="inv-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+      </span>
+      <div>
+        <p class="inv-label">Low Stock</p>
+        <p class="inv-num">{{ low_count }}</p>
+      </div>
+    </div>
+
+    <div class="inv-tile tone-red rise" style="--i: 2">
+      <span class="inv-icon">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>
+      </span>
+      <div>
+        <p class="inv-label">Out of Stock</p>
+        <p class="inv-num">{{ out_count }}</p>
+      </div>
+    </div>
+
+    <div class="inv-tile tone-green rise" style="--i: 3">
+      <span class="inv-icon">
+        <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M8 15l4-4 3 3 5-6"/></svg>
+      </span>
+      <div>
+        <p class="inv-label">Stock Value</p>
+        {% for currency, amount in value_by_currency.items() %}
+          <p class="inv-num inv-money">{{ '{:,.2f}'.format(amount) }} {{ currency }}</p>
+        {% else %}
+          <p class="inv-num inv-money">0.00</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <a class="btn btn-blue add-btn" href="{{ url_for('stock.new_item') }}">+ Add Product</a>
+
+  <div class="search-box">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input type="search" id="search" placeholder="Search products..." autocomplete="off">
+  </div>
+
+  <div class="chips">
+    <button type="button" class="chip active" data-filter="all">All</button>
+    <button type="button" class="chip" data-filter="in">In stock</button>
+    <button type="button" class="chip" data-filter="low">Low</button>
+    <button type="button" class="chip" data-filter="out">Out</button>
+  </div>
+
+    <div class="inv-list">
+    {% for item in items %}
+    {% set status = 'in' if not item.track_stock else ('out' if item.current_quantity == 0 else ('low' if item.current_quantity <= low_limit else 'in')) %}
+    {% set label = {'in': 'In stock', 'low': 'Low', 'out': 'Out'}[status] %}
+
+    <div class="inv-row" data-name="{{ item.name|lower }}" data-status="{{ status }}">
+            <a class="inv-thumb swatch-{{ item.id % 5 }}" href="{{ url_for('stock.item_photo', item_id=item.id) }}" aria-label="Change photo of {{ item.name }}">
+        {% if item.image_url %}
+          <img src="{{ item.image_url }}" alt="{{ item.name }}">
+        {% else %}
+          {{ item.name[0]|upper }}
+        {% endif %}
+        <span class="thumb-badge"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+      </a >
+
+      <div class="inv-info">
+        <p class="inv-name">{{ item.name }}</p>
+        {% if item.track_stock %}
+          <p class="inv-qty {{ status }}">{{ item.current_quantity }} in stock</p>
+        {% else %}
+          <p class="inv-qty">Stock not tracked</p>
+        {% endif %}
+        <p class="inv-price">{{ item.selling_price }} {{ item.currency }}</p>
+      </div>
+
+      <div class="inv-side">
+        <span class="status-pill {{ status }}">{{ label }}</span>
+        <a class="mini-btn" href="{{ url_for('stock.restock', item_id=item.id) }}">Restock</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <p class="empty" id="no-results" hidden>No products match your search.</p>
+  {% if not items %}<p class="empty">No products yet. Tap Add Product to start.</p>{% endif %}
+
+  {% with active = 'stock' %}{% include "_tabbar.html" %}{% endwith %}
+
+    <script>
+    const search = document.getElementById("search");
+    const chips = document.querySelectorAll(".chip");
+    const cards = document.querySelectorAll(".inv-row");
+    const noResults = document.getElementById("no-results");
+    let filter = "all";
+
+    function applyFilters() {
+      const query = search.value.trim().toLowerCase();
+      let shown = 0;
+
+      cards.forEach(card => {
+        const matchesName = card.dataset.name.includes(query);                       // "su" matches "suave"
+        const matchesStatus =
+          filter === "all" ||
+          card.dataset.status === filter ||
+          (filter === "in" && card.dataset.status === "low");   // a low item is still in stock
+        const show = matchesName && matchesStatus;                                   // both must be true
+        card.hidden = !show;
+        if (show) shown++;
+      });
+
+      noResults.hidden = shown > 0 || cards.length === 0;
+    }
+
+    search.addEventListener("input", applyFilters);   // runs on every keystroke
+
+    chips.forEach(chip => {
+      chip.addEventListener("click", () => {
+        filter = chip.dataset.filter;
+        chips.forEach(c => c.classList.toggle("active", c === chip));   // only the clicked chip is blue
+        applyFilters();
+      });
+    });
+  </script>
+{% endblock %}

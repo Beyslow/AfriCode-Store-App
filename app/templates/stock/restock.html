@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Restock{% endblock %}
+{% block body_class %}plain-page{% endblock %}
+
+{% block content %}
+  <header class="topbar">
+    <a class="topbar-back" href="{{ url_for('stock.list_items') }}" aria-label="Back to inventory">
+      <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+    </a>
+    <h1 class="topbar-title">Restock</h1>
+  </header>
+
+  {% with messages = get_flashed_messages() %}
+    {% for message in messages %}<p class="flash-msg">{{ message }}</p>{% endfor %}
+  {% endwith %}
+
+  <div class="item-head">
+    <div class="inv-thumb swatch-{{ item.id % 5 }}">
+      {% if item.image_url %}
+        <img src="{{ item.image_url }}" alt="{{ item.name }}">
+      {% else %}
+        {{ item.name[0]|upper }}
+      {% endif %}
+    </div>
+    <div class="inv-info">
+      <p class="inv-name">{{ item.name }}</p>
+      <span class="pill">{{ item.currency }}</span>
+    </div>
+  </div>
+
+  <form method="POST" id="restock-form"
+        data-current="{{ item.current_quantity }}"
+        data-currency="{{ item.currency }}">
+
+    <div class="field">
+      <label for="quantity_added">Quantity to add <span class="req">*</span></label>
+      <div class="qty-stepper">
+        <button type="button" class="qty-btn" id="minus" aria-label="One less">−</button>
+        <input id="quantity_added" type="number" name="quantity_added" value="1" min="1" step="1" inputmode="numeric" required>
+        <button type="button" class="qty-btn" id="plus" aria-label="One more">+</button>
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="summary-row"><span>Current stock</span><span>{{ item.current_quantity }}</span></div>
+      <div class="summary-row"><span>+ Restocking</span><span id="s-add">1</span></div>
+      <div class="summary-row total"><span>New stock</span><span id="s-new">{{ item.current_quantity + 1 }}</span></div>
+    </div>
+
+    <div class="field">
+      <label for="cost_price">Cost per unit ({{ item.currency }}) · becomes the item's new cost</label>
+      <input id="cost_price" type="number" name="cost_price" step="0.01" min="0" inputmode="decimal" value="{{ item.cost_price }}">
+    </div>
+
+    <div class="summary">
+      <div class="summary-row total"><span>Total restock cost</span><span id="s-cost"></span></div>
+    </div>
+
+    <button type="submit" class="btn btn-blue">Confirm Restock</button>
+  </form>
+
+  <script>
+    const form = document.getElementById("restock-form");
+    const current = Number(form.dataset.current);
+    const currency = form.dataset.currency;
+
+    const qtyInput = document.getElementById("quantity_added");
+    const costInput = document.getElementById("cost_price");
+    const addEl = document.getElementById("s-add");
+    const newEl = document.getElementById("s-new");
+    const costEl = document.getElementById("s-cost");
+
+    function update() {
+      const qty = Math.max(0, parseInt(qtyInput.value, 10) || 0);   // empty or junk counts as 0
+      const cost = parseFloat(costInput.value) || 0;
+      addEl.textContent = qty;
+      newEl.textContent = current + qty;
+      costEl.textContent = (qty * cost).toFixed(2) + " " + currency;
+    }
+
+    document.getElementById("plus").addEventListener("click", () => {
+      qtyInput.value = (parseInt(qtyInput.value, 10) || 0) + 1;
+      update();
+    });
+    document.getElementById("minus").addEventListener("click", () => {
+      qtyInput.value = Math.max(1, (parseInt(qtyInput.value, 10) || 1) - 1);   // never below 1
+      update();
+    });
+
+    qtyInput.addEventListener("input", update);    // typing a number directly also works
+    costInput.addEventListener("input", update);
+    update();                                      // fill in the numbers when the page first loads
+  </script>
+{% endblock %}

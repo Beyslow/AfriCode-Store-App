@@ -1,0 +1,74 @@
+<!-- app/templates/auth/login_pin.html -->
+{% extends "base.html" %}
+{% block title %}Enter PIN{% endblock %}
+{% block body_class %}pin-page{% endblock %}
+
+{% block content %}
+  {% set messages = get_flashed_messages() %}
+
+  <div class="pin-screen">
+    <div class="pin-avatar swatch-{{ user.id % 5 }}"
+         style="view-transition-name: avatar-{{ user.id }}">{{ user.name[0]|upper }}</div>
+    <h2 class="pin-name">{{ user.name }}</h2>
+    <p class="pin-hint {% if messages %}error{% endif %}">
+      {% if messages %}{{ messages[0] }}{% else %}Enter your PIN{% endif %}
+    </p>
+
+    <div class="pin-dots {% if messages %}shake{% endif %}">
+      <span class="dot"></span><span class="dot"></span>
+      <span class="dot"></span><span class="dot"></span>
+    </div>
+
+    <form method="POST" id="pin-form">
+      <input type="hidden" name="pin" id="pin-input">
+    </form>
+
+    <div class="keypad">
+      {% for d in "123456789" %}
+        <button type="button" class="key" data-digit="{{ d }}" style="--i: {{ loop.index }}">{{ d }}</button>
+      {% endfor %}
+      <a class="key ghost" style="--i: 10" href="{{ url_for('auth.login') }}">Cancel</a>
+      <button type="button" class="key" data-digit="0" style="--i: 11">0</button>
+      <button type="button" class="key ghost is-empty" id="backspace" style="--i: 12" aria-label="Delete">⌫</button>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("pin-form");
+    const pinInput = document.getElementById("pin-input");
+    const dots = document.querySelectorAll(".dot");
+    const backspace = document.getElementById("backspace");
+    let pin = "";
+
+    function render() {
+      dots.forEach((dot, i) => dot.classList.toggle("filled", i < pin.length));
+      backspace.classList.toggle("is-empty", pin.length === 0);   // delete key only shows when there's something to delete
+    }
+
+    // Glow: add a class on touch-down and remove it shortly after.
+    document.querySelectorAll(".key").forEach(key => {
+      key.addEventListener("pointerdown", () => {
+        key.classList.add("pressed");
+        setTimeout(() => key.classList.remove("pressed"), 160);
+        if (navigator.vibrate) navigator.vibrate(8);          // tiny tick on Android
+      });
+    });
+
+    document.querySelectorAll(".key[data-digit]").forEach(key => {
+      key.addEventListener("click", () => {
+        if (pin.length >= 4) return;
+        pin += key.dataset.digit;
+        render();
+        if (pin.length === 4) {
+          pinInput.value = pin;
+          setTimeout(() => form.submit(), 180);               // let the 4th dot fill before sending
+        }
+      });
+    });
+
+    backspace.addEventListener("click", () => {
+      pin = pin.slice(0, -1);
+      render();
+    });
+  </script>
+{% endblock %}

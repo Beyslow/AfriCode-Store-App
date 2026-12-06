@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Add Product{% endblock %}
+{% block body_class %}plain-page{% endblock %}
+
+{% block content %}
+  <header class="topbar">
+    <a class="topbar-back" href=" 'stock.list_items') }}" aria-label="Back to inventory">
+      <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+    </a >
+    <h1 class="topbar-title">Add Product</h1>
+  </header>
+
+  {% include "_flash.html" %}
+
+  <form method="POST" enctype="multipart/form-data">
+    <label class="photo-pick" for="photo">
+      <img id="photo-preview" alt="Photo preview" hidden>
+      <span class="photo-hint" id="photo-hint">
+        <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        Add photo
+      </span>
+    </label>
+    <input id="photo" type="file" name="photo" accept="image/*" hidden>
+    <p class="photo-note" id="photo-error" hidden></p >
+
+    <div class="field">
+      <label for="name">Product name <span class="req">*</span></label>
+      <input id="name" type="text" name="name" maxlength="80" placeholder="e.g. Coca-Cola 50cl" required>
+    </div>
+
+    <div class="field">
+      <label for="currency">Currency</label>
+      <select id="currency" name="currency">
+        <option value="USD">USD</option>
+        <option value="LRD">LRD</option>
+      </select>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="selling_price">Selling price <span class="req">*</span></label>
+        <input id="selling_price" type="number" name="selling_price" step="0.01" min="0" inputmode="decimal" placeholder="0.00" required>
+      </div>
+      <div class="field">
+        <label for="cost_price">Cost price <span class="req">*</span></label>
+        <input id="cost_price" type="number" name="cost_price" step="0.01" min="0" inputmode="decimal" placeholder="0.00" required>
+      </div>
+    </div>
+
+    <label class="switch-row">
+      <span>
+        <span class="switch-title">Track stock</span>
+        <span class="switch-hint">Keep track of stock quantity</span>
+      </span>
+      <input type="checkbox" class="switch" name="track_stock" id="track_stock" checked>
+    </label>
+
+    <div class="field" id="qty-field">
+      <label for="starting_quantity">Starting quantity</label>
+      <input id="starting_quantity" type="number" name="starting_quantity" value="0" min="0" step="1" inputmode="numeric">
+    </div>
+
+    <button type="submit" class="btn btn-blue">Save Product</button>
+  </form>
+
+  <script>
+    const trackBox = document.getElementById("track_stock");
+    const qtyField = document.getElementById("qty-field");
+
+    function syncQty() {
+      qtyField.hidden = !trackBox.checked;     // no tracking means no quantity to enter
+    }
+    trackBox.addEventListener("change", syncQty);
+    syncQty();
+
+    // The photo: show a preview as soon as one is chosen
+    const photoInput = document.getElementById("photo");
+    const preview = document.getElementById("photo-preview");
+    const hint = document.getElementById("photo-hint");
+    const photoError = document.getElementById("photo-error");
+    const MAX_PHOTO_BYTES = 12 * 1024 * 1024;
+
+    photoInput.addEventListener("change", () => {
+      const file = photoInput.files[0];
+      photoError.hidden = true;
+      if (!file) return;
+
+      if (file.size > MAX_PHOTO_BYTES) {
+        photoInput.value = "";                  // forget the file: the server would refuse it anyway
+        preview.hidden = true;
+        hint.hidden = false;
+        photoError.textContent = "That photo is too big. Please choose one under 12 MB.";
+        photoError.hidden = false;
+        return;
+      }
+
+      preview.src = URL.createObjectURL(file);  // shows the picture straight from the phone's memory: nothing is sent yet
+      preview.hidden = false;
+      hint.hidden = true;
+    });
+  </script>
+{% endblock %}

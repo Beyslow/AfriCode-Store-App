@@ -1,0 +1,34 @@
+<!-- app/templates/auth/login.html -->
+{% extends "base.html" %}
+{% block title %}Log In{% endblock %}
+{% block body_class %}sheet-page{% endblock %}
+
+{% block content %}
+  <div class="sheet-header">
+    <a class="back-btn" href="{{ url_for('auth.welcome') }}">‹ Back</a>
+    <div class="sphere sphere-dark"></div>
+    <div class="sphere sphere-light"></div>
+  </div>
+
+  <div class="sheet">
+    <h1>Who's signing in?</h1>
+        <p class="sheet-note">{{ business.name }}</p>
+
+    {% with messages = get_flashed_messages() %}
+      {% for message in messages %}<p class="flash-msg">{{ message }}</p>{% endfor %}
+    {% endwith %}
+
+        <div class="staff-grid">
+      {% for user in users %}
+      <a class="staff-tile" href="{{ url_for('auth.login_pin', user_id=user.id) }}">
+        <div class="staff-circle swatch-{{ user.id % 5 }}" style="view-transition-name: avatar-{{ user.id }}">{{ user.name[0]|upper }}</div>
+        <p class="staff-name">{{ user.name }}</p>
+        <p class="staff-role">{{ user.role|capitalize }}</p>
+      </a>
+      {% endfor %}
+    </div>
+
+    <p class="sheet-foot">New here? <a href="{{ url_for('auth.signup') }}">Set up your business</a></p>
+    <p class="sheet-foot">Not {{ business.name }}? <a href="{{ url_for('auth.link_device') }}">Switch business</a></p>
+  </div>
+{% endblock %}
