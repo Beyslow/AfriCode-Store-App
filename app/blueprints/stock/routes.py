@@ -6,7 +6,11 @@ from app.blueprints.auth.routes import login_required
 import uuid
 from decimal import Decimal, InvalidOperation
 from app.constants import LOW_STOCK_LIMIT
-from app.images import ImageError, delete_item_photo, save_item_photo
+import requests
+from flask import jsonify
+from app.images import ImageError, delete_item_photo, save_item_photo, save_item_photo_from_bytes
+from app.off_search import search_pictures, download_picture, download_best
+
 
 @stock_bp.route("/stock/new", methods=["GET", "POST"])
 @login_required
@@ -181,6 +185,48 @@ def item_photo(item_id):
         return redirect(url_for("stock.list_items"))
 
     return render_template("stock/item_photo.html", item=item)
+
+@stock_bp.route("/stock/<int:item_id>/photo/search")
+@login_required
+def item_photo_search(item_id):
+    item = Item.query.filter_by(id=item_id, business_id=session["business_id"]).first()
+    if not item:
+        return jsonify(error="Item not found."), 404
+
+    results = search_pictures(item.name)
+    if results is None:
+        return jsonify(error="Couldn't reach the picture search. Check your connection."), 503
+    return jsonify(results=results)
+
+
+@stock_bp.route("/stock/<int:item_id>/photo/pick", methods=["POST"])
+@login_required
+def item_photo_pick(item_id):
+    item = Item.query.filter_by(id=item_id, business_id=session["business_id"]).first()
+    if not item:
+        flash("Item not found.")
+        return redirect(url_for("stock.list_items"))
+
+    try:
+        new_url = save_item_photo_from_bytes(download_picture(request.form.get("url", "")))
+    except (ValueError, requests.RequestException, ImageError) as error:
+        print("PICK FAILED:", repr(error))          # temporary: shows the real reason in the terminal
+        flash("Couldn't use that picture. Try another one.")
+        return redirect(url_for("stock.item_photo", item_id=item.id))
+
+    old_url = item.image_url
+    new_url = save_item_photo_from_bytes(download_best(request.form.get("url", "")))
+    item.image_url = new_url
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        delete_item_photo(new_url)
+        raise
+
+    delete_item_photo(old_url)
+    flash(f"Photo updated for {item.name}.", "ok")
+    return redirect(url_for("stock.list_items"))
 
 
 # ---------------- Remove a product's photo

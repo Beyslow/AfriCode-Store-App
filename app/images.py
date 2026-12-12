@@ -1,3 +1,4 @@
+import io
 import os
 import uuid
 
@@ -17,10 +18,10 @@ def _folder():
     return os.path.join(current_app.static_folder, "uploads", "items")
 
 
-def save_item_photo(file_storage):
-    """Turn an uploaded photo into a small square JPEG and return its web path."""
+def _process_and_save(stream):
+    """Turn a picture into a small square JPEG and return its web path."""
     try:
-        img = Image.open(file_storage.stream)             # this checks the file is really a picture
+        img = Image.open(stream)                          # this checks the file is really a picture
         if img.width * img.height > MAX_PIXELS:
             raise ImageError("That picture is too large. Please choose a smaller photo.")
 
@@ -41,6 +42,16 @@ def save_item_photo(file_storage):
     name = uuid.uuid4().hex + ".jpg"                      # our own random name: the uploaded file's name is never used
     img.save(os.path.join(_folder(), name), "JPEG", quality=82, optimize=True)
     return WEB_PREFIX + name
+
+
+def save_item_photo(file_storage):
+    """An uploaded photo (from the phone's camera or gallery)."""
+    return _process_and_save(file_storage.stream)
+
+
+def save_item_photo_from_bytes(data):
+    """A picture we downloaded ourselves: BytesIO makes raw bytes behave like a file."""
+    return _process_and_save(io.BytesIO(data))
 
 
 def delete_item_photo(path):

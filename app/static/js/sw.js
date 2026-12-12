@@ -5,7 +5,7 @@
 //    show the last saved copy instead.
 //  - Never touches anything that changes data (POST): sales, restocks and logins always go to the server.
 
-const VERSION = "v5";                                  // change this to throw away every saved copy
+const VERSION = "v6";                                  // change this to throw away every saved copy
 const STATIC_CACHE = `africode-static-${VERSION}`;     // stylesheet and images: not private
 const PAGE_CACHE = `africode-pages-${VERSION}`;        // pages hold a shop's numbers, so they're wiped on logout
 
@@ -67,6 +67,7 @@ self.addEventListener("fetch", (event) => {
 
   if (request.method !== "GET") return;                // POST etc.: the browser talks to the server directly
   if (url.origin !== self.location.origin) return;     // only handle our own site
+  if (url.pathname.endsWith("/photo/search")) return;
 
   // Someone is signing in or out: forget every saved page, so the next person never sees them
   const changingPerson = url.pathname === "/logout" || NEVER_SAVE.some((path) => url.pathname.startsWith(path));
